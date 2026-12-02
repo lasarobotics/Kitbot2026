@@ -51,6 +51,7 @@ public class DriveSubsystem extends SubsystemBase {
   BooleanSupplier m_zeroRequest;
 
   private static volatile double s_limelightHeartbeat;
+  static int dummy;
 
   protected final Thread m_limelight_thread;
 
@@ -113,6 +114,7 @@ public class DriveSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
+    dummy += 1;
 
     double driveRequest = m_driveRequest.getAsDouble();
     double turnRequest = m_turnRequest.getAsDouble();
@@ -168,6 +170,10 @@ public class DriveSubsystem extends SubsystemBase {
         m_poseEstimator.addVisionMeasurement(
             poseEstimate.pose, Utils.fpgaToCurrentTime(poseEstimate.timestampSeconds));
       }
+      try {
+        Thread.sleep(15);
+      } catch (InterruptedException e) {
+      }
     }
   }
 
@@ -176,18 +182,18 @@ public class DriveSubsystem extends SubsystemBase {
     LimelightHelpers.PoseEstimate pose_estimate =
         LimelightHelpers.getBotPoseEstimate_wpiBlue("limelight");
 
-    double hb = LimelightHelpers.getHeartbeat("");
-    Logger.recordOutput("DriveSubsystem/output", 4);
+    // double hb = LimelightHelpers.getHeartbeat("limelight");
+    Logger.recordOutput("DriveSubsystem/output4", dummy);
     // if (hb == s_limelightHeartbeat) {
     //  return null;
     // } else {
     //  s_limelightHeartbeat = hb;
     // }
-    Logger.recordOutput("DriveSubsystem/output", 3);
+    Logger.recordOutput("DriveSubsystem/output3", dummy);
     if (pose_estimate == null) {
       return null;
     }
-    Logger.recordOutput("DriveSubsystem/outputs", 2);
+    Logger.recordOutput("DriveSubsystem/outputs2", dummy);
     if (m_gyro.getAngularVelocityZWorld().getValue().abs(RotationsPerSecond) > 2 * Math.PI) {
       return null;
     }
@@ -196,11 +202,15 @@ public class DriveSubsystem extends SubsystemBase {
       return null;
     }
 
+    Logger.recordOutput("DriveSubsystem/outputs1", dummy);
+
     if (Double.isNaN(pose_estimate.pose.getX())
         || Double.isNaN(pose_estimate.pose.getX())
         || Double.isNaN(pose_estimate.pose.getRotation().getDegrees())) {
       return null;
     }
+
+    Logger.recordOutput("DriveSubsystem/outputs0", dummy);
 
     if (pose_estimate.pose.getX() < 0
         || pose_estimate.pose.getX() > Constants.Field.FIELD_X.in(Meters)
@@ -209,6 +219,8 @@ public class DriveSubsystem extends SubsystemBase {
 
       return null;
     }
+
+    Logger.recordOutput("DriveSubsystem/outputs-1", dummy);
 
     if (pose_estimate.tagCount == 1 && pose_estimate.rawFiducials.length == 1) {
       RawFiducial tag = pose_estimate.rawFiducials[0];
@@ -219,6 +231,7 @@ public class DriveSubsystem extends SubsystemBase {
         return null;
       }
     }
+    Logger.recordOutput("DriveSubsystem/outputs-2", dummy);
 
     return pose_estimate;
   }
