@@ -26,6 +26,7 @@ import frc.robot.LimelightHelpers.PoseEstimate;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.littletonrobotics.junction.Logger;
 
 /**
  * LimelightHelpers provides static methods and classes for interfacing with Limelight vision
@@ -883,6 +884,7 @@ public class LimelightHelpers {
     TimestampedDoubleArray tsValue = poseEntry.getAtomic();
     double[] poseArray = tsValue.value;
     long timestamp = tsValue.timestamp;
+    //Logger.recordOutput("DriveSubsystem/tsvaluearray", poseArray);
 
     if (poseArray.length == 0) {
       // Handle the case where no data is available

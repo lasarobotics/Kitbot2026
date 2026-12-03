@@ -5,7 +5,6 @@ import static edu.wpi.first.units.Units.Rotations;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
 import static edu.wpi.first.units.Units.Volts;
 
-import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.hardware.Pigeon2;
@@ -23,6 +22,7 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.drive.DifferentialDrive;
 import edu.wpi.first.wpilibj.simulation.DifferentialDrivetrainSim;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -53,7 +53,7 @@ public class DriveSubsystem extends SubsystemBase {
   private static volatile double s_limelightHeartbeat;
   static int dummy;
 
-  protected final Thread m_limelight_thread;
+  // protected final Thread m_limelight_thread;
 
   public static DriveSubsystem getInstance() {
     if (s_driveSubsystem == null) {
@@ -107,14 +107,16 @@ public class DriveSubsystem extends SubsystemBase {
 
     m_robotDrive = new DifferentialDrive(m_leftFrontDriveMotor::set, m_rightFrontDriveMotor::set);
 
-    m_limelight_thread = new Thread(this::limelight_thread_func);
-    m_limelight_thread.setDaemon(true);
-    m_limelight_thread.start();
+    // m_limelight_thread = new Thread(this::limelight_thread_func);
+    // m_limelight_thread.setDaemon(true);
+    // m_limelight_thread.start();
   }
 
   @Override
   public void periodic() {
     dummy += 1;
+
+    limelight_thread_func();
 
     double driveRequest = m_driveRequest.getAsDouble();
     double turnRequest = m_turnRequest.getAsDouble();
@@ -156,25 +158,25 @@ public class DriveSubsystem extends SubsystemBase {
   }
 
   private void limelight_thread_func() {
-    while (true) {
-      LimelightHelpers.PoseEstimate poseEstimate = getFilteredLimelightPose();
-
-      if (poseEstimate != null) {
-        Logger.recordOutput("DriveSubsystem/output", 1);
-        if (DriverStation.isDisabled()) {
-          m_poseEstimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.25, 0.25, 0.25));
-        } else {
-          m_poseEstimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.5, 0.5, 999999));
-        }
-
-        m_poseEstimator.addVisionMeasurement(
-            poseEstimate.pose, Utils.fpgaToCurrentTime(poseEstimate.timestampSeconds));
+    // while (true) {
+    LimelightHelpers.PoseEstimate poseEstimate = getFilteredLimelightPose();
+    Logger.recordOutput("DriveSubsystem/threadfunc", dummy);
+    if (poseEstimate != null) {
+      Logger.recordOutput("DriveSubsystem/output", dummy);
+      if (DriverStation.isDisabled()) {
+        m_poseEstimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.25, 0.25, 0.25));
+      } else {
+        m_poseEstimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.5, 0.5, 999999));
       }
-      try {
-        Thread.sleep(15);
-      } catch (InterruptedException e) {
-      }
+
+      m_poseEstimator.addVisionMeasurement(poseEstimate.pose, Timer.getFPGATimestamp());
+      Logger.recordOutput("DriveSubsystem/limelightpose", poseEstimate.pose);
     }
+    // try {
+    //  Thread.sleep(15);
+    // } catch (InterruptedException e) {
+    // }
+    // }
   }
 
   private LimelightHelpers.PoseEstimate getFilteredLimelightPose() {
@@ -194,7 +196,15 @@ public class DriveSubsystem extends SubsystemBase {
       return null;
     }
     Logger.recordOutput("DriveSubsystem/outputs2", dummy);
+    Logger.recordOutput(
+        "DriveSubsystem/gyrovelocity",
+        m_gyro.getAngularVelocityZWorld().getValue().abs(RotationsPerSecond));
+    Logger.recordOutput("DriveSubsystem/math_PI", 2 * Math.PI);
+    Logger.recordOutput(
+        "DriveSubsystem/gryo>2*PI",
+        m_gyro.getAngularVelocityZWorld().getValue().abs(RotationsPerSecond) > 2 * Math.PI);
     if (m_gyro.getAngularVelocityZWorld().getValue().abs(RotationsPerSecond) > 2 * Math.PI) {
+      Logger.recordOutput("DriveSubsystem/returnNull", dummy);
       return null;
     }
     Logger.recordOutput("DriveSubsystem/tagcount", pose_estimate.tagCount);
