@@ -11,6 +11,7 @@ import com.ctre.phoenix6.sim.ChassisReference;
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.estimator.DifferentialDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
 import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -20,7 +21,6 @@ import edu.wpi.first.wpilibj.drive.DifferentialDrive;
 import edu.wpi.first.wpilibj.simulation.DifferentialDrivetrainSim;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
-
 import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -78,9 +78,14 @@ public class DriveSubsystem extends SubsystemBase {
             Units.inchesToMeters(21.67),
             VecBuilder.fill(0.001, 0.001, 0.001, 0.1, 0.1, 0.005, 0.005));
     // 676767
-    m_PoseEstimator = new DifferentialDrivePoseEstimator(
-      new DifferentialDriveKinematics(Constants.Drive.DRIVE_TRACK_WIDTH), );
-    
+    m_PoseEstimator =
+        new DifferentialDrivePoseEstimator(
+            new DifferentialDriveKinematics(Constants.Drive.DRIVE_TRACK_WIDTH.in(Meters)),
+            Rotation2d.kZero,
+            0,
+            0,
+            new Pose2d(0, 0, Rotation2d.kZero));
+
     m_robotDrive =
         new DifferentialDrive(
             (double speed) -> {
@@ -98,9 +103,16 @@ public class DriveSubsystem extends SubsystemBase {
     double turnRequest = m_turnRequest.getAsDouble();
     m_robotDrive.arcadeDrive(driveRequest, turnRequest, true);
 
-    Pose2d pose = m_PoseEstimator.update(
-      m_gyro.getRotation2d(),
-      new DifferentialDriveWheelPositions(m_leftFrontDriveMotor.getPosition().getValue().in(Rotations) * Constants.Drive.DRIVE_GEAR_RATIO / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters), m_rightBackDriveMotor.getPosition().getValue().in(Rotations) * Constants.Drive.DRIVE_GEAR_RATIO / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)));
+    Pose2d pose =
+        m_PoseEstimator.update(
+            m_gyro.getRotation2d(),
+            new DifferentialDriveWheelPositions(
+                m_leftFrontDriveMotor.getPosition().getValue().in(Rotations)
+                    * Constants.Drive.DRIVE_GEAR_RATIO
+                    / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters),
+                m_rightBackDriveMotor.getPosition().getValue().in(Rotations)
+                    * Constants.Drive.DRIVE_GEAR_RATIO
+                    / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)));
 
     Logger.recordOutput("DriveSubsystem/driveRequest", m_driveRequest.getAsDouble());
     Logger.recordOutput("DriveSubsystem/turnRequest", m_turnRequest.getAsDouble());
