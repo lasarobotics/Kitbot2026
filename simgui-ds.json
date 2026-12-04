@@ -4,6 +4,7 @@
       "visible": true
     }
   },
+<<<<<<< HEAD
   "keyboardJoysticks": [
     {
       "axisConfig": [
@@ -11,6 +12,17 @@
           "decKey": 65,
           "incKey": 68
         },
+=======
+  "System Joysticks": {
+    "window": {
+      "enabled": false
+    }
+  },
+  "keyboardJoysticks": [
+    {
+      "axisConfig": [
+        {},
+>>>>>>> origin/landon
         {
           "decKey": 87,
           "incKey": 83
@@ -22,13 +34,28 @@
           "keyRate": 0.009999999776482582
         }
       ],
+<<<<<<< HEAD
       "axisCount": 3,
       "buttonCount": 4,
+=======
+      "axisCount": 5,
+      "buttonCount": 10,
+>>>>>>> origin/landon
       "buttonKeys": [
         90,
         88,
         67,
+<<<<<<< HEAD
         86
+=======
+        86,
+        66,
+        78,
+        77,
+        44,
+        46,
+        47
+>>>>>>> origin/landon
       ],
       "povConfig": [
         {
@@ -58,10 +85,17 @@
       "axisCount": 2,
       "buttonCount": 4,
       "buttonKeys": [
+<<<<<<< HEAD
         77,
         44,
         46,
         47
+=======
+        -1,
+        -1,
+        -1,
+        -1
+>>>>>>> origin/landon
       ],
       "povCount": 0
     },
@@ -93,10 +127,13 @@
       "buttonCount": 0,
       "povCount": 0
     }
+<<<<<<< HEAD
   ],
   "robotJoysticks": [
     {
       "guid": "Keyboard0"
     }
+=======
+>>>>>>> origin/landon
   ]
 }

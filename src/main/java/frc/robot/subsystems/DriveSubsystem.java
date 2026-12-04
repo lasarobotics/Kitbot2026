@@ -2,6 +2,7 @@ package frc.robot.subsystems;
 
 import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.Rotations;
+import static edu.wpi.first.units.Units.Volts;
 
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
@@ -52,6 +53,18 @@ public class DriveSubsystem extends SubsystemBase {
   public double TargetX;
   public double TargetY;
 
+  DifferentialDrivetrainSim m_DifferentialDrivetrainSim;
+
+  DifferentialDrivePoseEstimator m_poseEstimator;
+
+  // to do :D gotta update kp ki and kd when phoenix tuner available
+  PIDController pid;
+
+  public double TargetX;
+  public double TargetY;
+
+  DifferentialDrivetrainSim m_differentialDrivetrainSim;
+  DifferentialDrivePoseEstimator m_poseEstimator;
   DifferentialDrive m_robotDrive;
 
   DoubleSupplier m_driveRequest;
@@ -73,8 +86,7 @@ public class DriveSubsystem extends SubsystemBase {
   }
 
   public DriveSubsystem() {
-    m_gyro = new Pigeon2(0);
-
+    m_gyro = new Pigeon2(9);
     m_leftFrontDriveMotor = new TalonFX(10);
     m_rightFrontDriveMotor = new TalonFX(11);
     m_leftBackDriveMotor = new TalonFX(12);
@@ -176,6 +188,7 @@ public class DriveSubsystem extends SubsystemBase {
   public void simulationPeriodic() {
     var leftFrontDriveMotorSim = m_leftFrontDriveMotor.getSimState();
     var rightFrontDriveMotorSim = m_rightFrontDriveMotor.getSimState();
+    var gyroSim = m_gyro.getSimState();
 
     leftFrontDriveMotorSim.Orientation = ChassisReference.CounterClockwise_Positive;
     rightFrontDriveMotorSim.Orientation = ChassisReference.Clockwise_Positive;
@@ -183,28 +196,29 @@ public class DriveSubsystem extends SubsystemBase {
     leftFrontDriveMotorSim.setSupplyVoltage(RobotController.getBatteryVoltage());
     rightFrontDriveMotorSim.setSupplyVoltage(RobotController.getBatteryVoltage());
 
-    var leftFrontDriveMotorSimVoltage = leftFrontDriveMotorSim.getMotorVoltage();
-    var rightFrontDriveMotorSimVoltage = leftFrontDriveMotorSim.getMotorVoltage();
-    m_DifferentialDrivetrainSim.setInputs(
-        leftFrontDriveMotorSimVoltage, rightFrontDriveMotorSimVoltage);
+    var leftFrontDriveMotorVoltage = leftFrontDriveMotorSim.getMotorVoltageMeasure();
+    var rightFrontDriveMotorVoltage = rightFrontDriveMotorSim.getMotorVoltageMeasure();
+    m_differentialDrivetrainSim.setInputs(
+        leftFrontDriveMotorVoltage.in(Volts), rightFrontDriveMotorVoltage.in(Volts));
 
-    m_DifferentialDrivetrainSim.update(0.02);
+    m_differentialDrivetrainSim.update(0.02);
 
     leftFrontDriveMotorSim.setRawRotorPosition(
-        m_DifferentialDrivetrainSim.getLeftPositionMeters()
-            / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)
-            * Constants.Drive.DRIVE_GEAR_RATIO);
+        (m_differentialDrivetrainSim.getLeftPositionMeters()
+                / Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters))
+            * Constants.Drive.DRIVETRAIN_GEAR_RATIO);
     leftFrontDriveMotorSim.setRotorVelocity(
-        m_DifferentialDrivetrainSim.getLeftVelocityMetersPerSecond()
-            / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)
-            * Constants.Drive.DRIVE_GEAR_RATIO);
+        (m_differentialDrivetrainSim.getLeftVelocityMetersPerSecond()
+                / Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters))
+            * Constants.Drive.DRIVETRAIN_GEAR_RATIO);
     rightFrontDriveMotorSim.setRawRotorPosition(
-        m_DifferentialDrivetrainSim.getRightPositionMeters()
-            / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)
-            * Constants.Drive.DRIVE_GEAR_RATIO);
+        (m_differentialDrivetrainSim.getRightPositionMeters()
+                / Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters))
+            * Constants.Drive.DRIVETRAIN_GEAR_RATIO);
     rightFrontDriveMotorSim.setRotorVelocity(
-        m_DifferentialDrivetrainSim.getRightVelocityMetersPerSecond()
-            / Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)
-            * Constants.Drive.DRIVE_GEAR_RATIO);
+        (m_differentialDrivetrainSim.getRightVelocityMetersPerSecond()
+                / Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters))
+            * Constants.Drive.DRIVETRAIN_GEAR_RATIO);
+    gyroSim.setRawYaw(m_differentialDrivetrainSim.getHeading().getDegrees());
   }
 }

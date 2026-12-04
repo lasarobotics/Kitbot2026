@@ -71,7 +71,13 @@ public class Robot extends LoggedRobot {
                 return -m_controller.getRightX();
               }
             },
-            () -> m_controller.start().getAsBoolean());
+            () -> {
+              if (m_controller.start().getAsBoolean()) {
+                return true;
+              } else {
+                return false;
+              }
+            });
   }
 
   /**
