@@ -43,20 +43,6 @@ public class DriveSubsystem extends SubsystemBase {
   TalonFX m_leftBackDriveMotor;
   TalonFX m_rightBackDriveMotor;
 
-  DifferentialDrivetrainSim m_DifferentialDrivetrainSim;
-
-  DifferentialDrivePoseEstimator m_poseEstimator;
-
-  // to do :D gotta update kp ki and kd when phoenix tuner available
-  PIDController pid;
-
-  public double TargetX;
-  public double TargetY;
-
-  DifferentialDrivetrainSim m_DifferentialDrivetrainSim;
-
-  DifferentialDrivePoseEstimator m_poseEstimator;
-
   // to do :D gotta update kp ki and kd when phoenix tuner available
   PIDController pid;
 
@@ -103,7 +89,7 @@ public class DriveSubsystem extends SubsystemBase {
     m_leftBackDriveMotor.setControl(new Follower(10, MotorAlignmentValue.Aligned));
     m_rightBackDriveMotor.setControl(new Follower(11, MotorAlignmentValue.Aligned));
 
-    m_DifferentialDrivetrainSim =
+    m_differentialDrivetrainSim =
         new DifferentialDrivetrainSim(
             DCMotor.getKrakenX60(2),
             10.71,
@@ -115,7 +101,7 @@ public class DriveSubsystem extends SubsystemBase {
 
     m_poseEstimator =
         new DifferentialDrivePoseEstimator(
-            new DifferentialDriveKinematics(Constants.Drive.DRIVE_TRACK_WIDTH.in(Meters)),
+            new DifferentialDriveKinematics(Constants.Drive.DRIVETRAIN_TRACK_WIDTH.in(Meters)),
             Rotation2d.kZero,
             0,
             0,
@@ -154,11 +140,11 @@ public class DriveSubsystem extends SubsystemBase {
         m_gyro.getRotation2d(),
         new DifferentialDriveWheelPositions(
             m_leftFrontDriveMotor.getPosition().getValue().in(Rotations)
-                / Constants.Drive.DRIVE_GEAR_RATIO
-                * Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters),
+                / Constants.Drive.DRIVETRAIN_GEAR_RATIO
+                * Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters),
             m_rightFrontDriveMotor.getPosition().getValue().in(Rotations)
-                / Constants.Drive.DRIVE_GEAR_RATIO
-                * Constants.Drive.DRIVE_WHEEL_CIRCUMFERENCE.in(Meters)));
+                / Constants.Drive.DRIVETRAIN_GEAR_RATIO
+                * Constants.Drive.DRIVETRAIN_WHEEL_CIRCUMFERENCE.in(Meters)));
 
     Pose2d pose = m_poseEstimator.getEstimatedPosition();
 
