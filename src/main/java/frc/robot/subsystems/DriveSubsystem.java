@@ -16,15 +16,58 @@ import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
 import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.drive.DifferentialDrive;
 import edu.wpi.first.wpilibj.simulation.DifferentialDrivetrainSim;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.fsm.StateMachine;
+import frc.robot.fsm.SystemState;
 import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
 
-public class DriveSubsystem extends SubsystemBase {
+public class DriveSubsystem extends StateMachine {
+
+  public enum DriveStates implements SystemState {
+    DRIVER_CONTROL {
+      @Override
+      public SystemState nextState() {
+        if (DriverStation.isDisabled()) {
+          return DISABLED;
+        } else if (DriverStation.isAutonomous()) {
+          return AUTO;
+        } else {
+          return this;
+        }
+      }
+    },
+
+    AUTO {
+      @Override
+      public SystemState nextState() {
+        if (DriverStation.isDisabled()) {
+          return DISABLED;
+        } else if (DriverStation.isAutonomous()) {
+          return this;
+        } else {
+          return DRIVER_CONTROL;
+        }
+      }
+    },
+
+    DISABLED {
+      @Override
+      public SystemState nextState() {
+        if (DriverStation.isDisabled()) {
+          return this;
+        } else if (DriverStation.isAutonomous()) {
+          return AUTO;
+        } else {
+          return DRIVER_CONTROL;
+        }
+      }
+    }
+  }
 
   private static DriveSubsystem s_driveSubsystem;
 
@@ -57,6 +100,7 @@ public class DriveSubsystem extends SubsystemBase {
   }
 
   public DriveSubsystem() {
+    super(DriveStates.DISABLED);
     m_gyro = new Pigeon2(0);
     // 676767
 

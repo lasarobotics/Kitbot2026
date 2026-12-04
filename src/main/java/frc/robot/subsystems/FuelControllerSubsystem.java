@@ -5,12 +5,104 @@ import static edu.wpi.first.units.Units.RotationsPerSecond;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.fsm.StateMachine;
+import frc.robot.fsm.SystemState;
 import java.util.function.BooleanSupplier;
 import org.littletonrobotics.junction.Logger;
 
-public class FuelControllerSubsystem extends SubsystemBase {
+public class FuelControllerSubsystem extends StateMachine {
+
+  public enum FuelControllerStates implements SystemState {
+    REST {
+      @Override
+      public void initialize() {
+        getInstance().stopMotors();
+      }
+
+      @Override
+      public SystemState nextState() {
+        if (getInstance().m_shouldShoot.getAsBoolean()) {
+          return SHOOTING;
+        } else if (getInstance().m_shouldIntake.getAsBoolean()) {
+          return INTAKING;
+        } else if (getInstance().m_shouldReverse.getAsBoolean()) {
+          return REVERSING;
+        } else {
+          return this;
+        }
+      }
+    },
+
+    SHOOTING {
+      @Override
+      public void initialize() {
+        getInstance().runShooter();
+      }
+
+      @Override
+      public void execute() {
+        if (getInstance().atShootingSpeed()) {
+          getInstance().runIndexer();
+        } else {
+          getInstance().stopIndexer();
+        }
+      }
+
+      @Override
+      public SystemState nextState() {
+        if (getInstance().m_shouldShoot.getAsBoolean()) {
+          return this;
+        } else if (getInstance().m_shouldIntake.getAsBoolean()) {
+          return INTAKING;
+        } else if (getInstance().m_shouldReverse.getAsBoolean()) {
+          return REVERSING;
+        } else {
+          return REST;
+        }
+      }
+    },
+
+    INTAKING {
+      @Override
+      public void initialize() {
+        getInstance().setMotorsIntake();
+      }
+
+      @Override
+      public SystemState nextState() {
+        if (getInstance().m_shouldShoot.getAsBoolean()) {
+          return SHOOTING;
+        } else if (getInstance().m_shouldIntake.getAsBoolean()) {
+          return this;
+        } else if (getInstance().m_shouldReverse.getAsBoolean()) {
+          return REVERSING;
+        } else {
+          return REST;
+        }
+      }
+    },
+
+    REVERSING {
+      @Override
+      public void initialize() {
+        getInstance().setMotorsReverse();
+      }
+
+      @Override
+      public SystemState nextState() {
+        if (getInstance().m_shouldShoot.getAsBoolean()) {
+          return SHOOTING;
+        } else if (getInstance().m_shouldIntake.getAsBoolean()) {
+          return INTAKING;
+        } else if (getInstance().m_shouldReverse.getAsBoolean()) {
+          return this;
+        } else {
+          return REST;
+        }
+      }
+    }
+  }
 
   private static FuelControllerSubsystem s_fuelControllerSubsystem;
   TalonFX m_shooterIntakeMotor;
@@ -31,6 +123,7 @@ public class FuelControllerSubsystem extends SubsystemBase {
   }
 
   public FuelControllerSubsystem() {
+    super(FuelControllerStates.REST);
     m_shooterIntakeMotor = new TalonFX(30);
     m_indexerMotor = new TalonFX(31);
 
@@ -53,26 +146,6 @@ public class FuelControllerSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    boolean shooting = m_shouldShoot.getAsBoolean();
-    boolean intaking = m_shouldIntake.getAsBoolean();
-    boolean reversing = m_shouldReverse.getAsBoolean();
-
-    if (shooting) {
-      runShooter();
-
-      if (atShootingSpeed()) {
-        runIndexer();
-      } else {
-        stopIndexer();
-      }
-
-    } else if (intaking) {
-      setMotorsIntake();
-    } else if (reversing) {
-      setMotorsReverse();
-    } else {
-      stopMotors();
-    }
 
     Logger.recordOutput("FuelControllerSubsystem/atShootingSpeed", atShootingSpeed());
     Logger.recordOutput(
@@ -82,15 +155,7 @@ public class FuelControllerSubsystem extends SubsystemBase {
         "FuelControllerSubsystem/indexerSpeed",
         m_indexerMotor.getVelocity().getValue().in(RotationsPerSecond));
 
-    if (m_shouldShoot.getAsBoolean()) {
-      Logger.recordOutput("FuelControllerSubsystem/currentState", "shooting");
-    } else if (m_shouldIntake.getAsBoolean()) {
-      Logger.recordOutput("FuelControllerSubsystem/currentState", "intaking");
-    } else if (m_shouldReverse.getAsBoolean()) {
-      Logger.recordOutput("FuelControllerSubsystem/currentState", "reversing");
-    } else {
-      Logger.recordOutput("FuelControllerSubsystem/currentState", "nothing");
-    }
+    Logger.recordOutput("FuelControllerSubsystem/State", getState().toString());
   }
 
   private boolean atShootingSpeed() {
